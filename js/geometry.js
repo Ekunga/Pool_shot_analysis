@@ -2,13 +2,39 @@
 // Planning happens top-down in inches: x along the long rail (0..L),
 // y along the short rail (0..W), origin at the top-left cushion nose.
 
-export const R = 1.125;            // ball radius (2.25" ball)
 export const CUSHION = 1.9;         // cloth-covered cushion width beyond the playing surface
 
-export const TABLE_SIZES = {
-  7: { L: 78, W: 39 },
-  8: { L: 88, W: 44 },
-  9: { L: 100, W: 50 },
+// Two equipment families. Numbered: American pool, 2 1/4" balls 1-15.
+// Red & yellow: English blackball pool, 2" balls, 7 reds, 7 yellows, black,
+// tighter rounded pockets on smaller tables. Internally reds use ids 1-7,
+// yellows 9-15 and the black 8, so the 8-ball rules apply unchanged.
+export const BALL_SETS = {
+  numbered: {
+    label: 'Numbered balls', ballD: 2.25, corner: 4.6, side: 5.0,
+    sizes: { 7: { L: 78, W: 39, label: '7 ft (bar box)' }, 8: { L: 88, W: 44, label: '8 ft' }, 9: { L: 100, W: 50, label: '9 ft' } },
+    defaultSize: '9',
+  },
+  redyellow: {
+    label: 'Reds & yellows', ballD: 2.0, corner: 3.6, side: 3.9,
+    sizes: { 6: { L: 66, W: 33, label: '6 ft' }, 7: { L: 72, W: 36, label: '7 ft (standard)' } },
+    defaultSize: '7',
+  },
+};
+
+export let BALL_SET = 'numbered';
+export let R = BALL_SETS.numbered.ballD / 2;   // ball radius
+export let POCKET = { corner: 4.6, side: 5.0 }; // pocket mouth widths
+
+export function setBallSet(name) {
+  const spec = BALL_SETS[name] || BALL_SETS.numbered;
+  BALL_SET = BALL_SETS[name] ? name : 'numbered';
+  R = spec.ballD / 2;
+  POCKET = { corner: spec.corner, side: spec.side };
+}
+
+export const tableSize = (set, size) => {
+  const sizes = (BALL_SETS[set] || BALL_SETS.numbered).sizes;
+  return sizes[size] || sizes[(BALL_SETS[set] || BALL_SETS.numbered).defaultSize];
 };
 
 // Display colours for ball numbers (CSS hex). 9-15 reuse 1-7 as stripes.
@@ -22,16 +48,40 @@ export const COLOR_NAMES = { 1: 'yellow', 2: 'blue', 3: 'red', 4: 'purple', 5: '
 
 export const isStripe = n => n >= 9 && n <= 15;
 export const isSolid = n => n >= 1 && n <= 7;
-export const ballName = n => (n === 0 ? 'cue ball' : `${n}-ball`);
+
+const RY_HEX = { red: '#cc1f2d', yellow: '#f4c20d' };
+export const isRedYellow = () => BALL_SET === 'redyellow';
+
+// Display colour of a ball in the current set.
+export function ballColor(n) {
+  if (isRedYellow() && n !== 0 && n !== 8 && n > 0) return isSolid(n) ? RY_HEX.red : RY_HEX.yellow;
+  return BALL_HEX[n] || '#9aa39f';
+}
+// Whether to draw the ball with a stripe and number.
+export const drawsStripe = n => !isRedYellow() && isStripe(n);
+export const drawsNumber = n => !isRedYellow() && n > 0;
+
+export function ballName(n) {
+  if (n === 0) return 'cue ball';
+  if (n === -1) return 'unknown ball';
+  if (isRedYellow()) return n === 8 ? 'black' : isSolid(n) ? 'red' : 'yellow';
+  return `${n}-ball`;
+}
+
+export function groupName(group) {
+  if (isRedYellow()) return group === 'solids' ? 'reds' : group === 'stripes' ? 'yellows' : group;
+  return group;
+}
 
 export function pockets(L, W) {
   const s = Math.SQRT1_2;
+  const off = isRedYellow() ? 0.2 : 0.4;
   return [
     { id: 'tl', name: 'top-left corner', x: 0, y: 0, kind: 'corner', nx: s, ny: s },
-    { id: 'ts', name: 'top side', x: L / 2, y: -0.4, kind: 'side', nx: 0, ny: 1 },
+    { id: 'ts', name: 'top side', x: L / 2, y: -off, kind: 'side', nx: 0, ny: 1 },
     { id: 'tr', name: 'top-right corner', x: L, y: 0, kind: 'corner', nx: -s, ny: s },
     { id: 'bl', name: 'bottom-left corner', x: 0, y: W, kind: 'corner', nx: s, ny: -s },
-    { id: 'bs', name: 'bottom side', x: L / 2, y: W + 0.4, kind: 'side', nx: 0, ny: -1 },
+    { id: 'bs', name: 'bottom side', x: L / 2, y: W + off, kind: 'side', nx: 0, ny: -1 },
     { id: 'br', name: 'bottom-right corner', x: L, y: W, kind: 'corner', nx: -s, ny: -s },
   ];
 }

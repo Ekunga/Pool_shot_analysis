@@ -13,7 +13,7 @@
 <header class="top band">
   <div class="brand">
     <h1>Pool Shot Planner</h1>
-    <p>Drop in a photo or video of your table. Get every shot of the run-out, with where to leave the cue ball.</p>
+    <p>Drop in a photo or video of your table, numbered balls or reds and yellows. Get every shot of the run-out, with where to leave the cue ball.</p>
   </div>
   <div class="actions">
     <label class="btn primary" for="file">Upload photo or video</label>
@@ -54,7 +54,7 @@
     </div>
 
     <div class="edit" id="editBar">
-      <p id="editHint">Drag a ball to correct it. Tap a ball to change its number.</p>
+      <p id="editHint">Drag a ball to correct it. Tap a ball to change it.</p>
       <div class="editBtns">
         <button class="btn" id="addBall" type="button" aria-pressed="false">Add a ball</button>
         <button class="btn" id="rotate" type="button">Turn table 90°</button>
@@ -76,17 +76,20 @@
     <form class="settings" id="settings">
       <h2>Game</h2>
       <div class="grid2">
+        <label>Balls
+          <select id="ballSet"><option value="numbered">Numbered (1–15)</option><option value="redyellow">Reds &amp; yellows</option></select>
+        </label>
         <label>Game
-          <select id="game"><option value="8ball">8-ball</option><option value="9ball">9-ball</option><option value="10ball">10-ball</option><option value="clear">Clear the table</option></select>
+          <select id="game"></select>
         </label>
         <label id="groupWrap">Your group
-          <select id="group"><option value="open">Open table</option><option value="solids">Solids (1–7)</option><option value="stripes">Stripes (9–15)</option></select>
+          <select id="group"></select>
         </label>
         <label>Your level
           <select id="skill"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced" selected>Advanced</option><option value="pro">Pro</option></select>
         </label>
         <label>Table
-          <select id="size"><option value="7">7 ft (bar box)</option><option value="8">8 ft</option><option value="9" selected>9 ft</option></select>
+          <select id="size"></select>
         </label>
       </div>
       <label class="check"><input type="checkbox" id="banks" checked> Consider bank shots</label>
@@ -102,7 +105,7 @@
 <footer class="band foot">
   <details>
     <summary>How it works</summary>
-    <p>The page finds the cloth by its colour, straightens the table to a top-down view from the four cloth corners, then finds each ball and reads its number from its colour and whether it is striped. Check the numbers: lighting can fool it, and you can drag, add or renumber any ball.</p>
+    <p>The page finds the cloth by its colour, straightens the table to a top-down view from the four cloth corners, then finds each ball and reads its number from its colour and whether it is striped (or, with reds and yellows, just its colour). Check the numbers: lighting can fool it, and you can drag, add or renumber any ball.</p>
     <p>For every legal ball it tries each pocket, straight in and off one rail, aiming through the ghost ball. A shot is dropped if another ball is in the way, the cut is thinner than 80°, or the ball would meet the pocket at too steep an angle. Make chances come from the cut, the distances and the pocket's opening for your level. For each makeable shot it tries five speeds with stun, follow and draw, traces where the cue ball rolls (with cushion rebounds and scratch checks), and searches whole sequences to find the run-out most likely to finish.</p>
     <p>It models a level table and a typical cloth, and ignores side spin, throw and combination shots. Treat the percentages as a guide for comparing shots.</p>
   </details>

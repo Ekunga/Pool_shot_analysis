@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { planRun } from '../js/planner.js';
 import { shotsOnBall, SKILL_SIGMA } from '../js/physics.js';
-import { homography, applyH, invertH } from '../js/geometry.js';
+import { homography, applyH, invertH, setBallSet, R, POCKET } from '../js/geometry.js';
 
 const T = (balls) => ({ L: 100, W: 50, balls });
 
@@ -54,5 +54,21 @@ const T = (balls) => ({ L: 100, W: 50, balls });
   console.log('9-ball order:', r.steps.map(s => s.target).join(','), 'complete', r.complete);
   const order = r.steps.map(s => s.target);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
+}
+// 6. reds & yellows (English blackball): 2" balls, tighter pockets, 7 ft table
+{
+  setBallSet('redyellow');
+  assert.equal(R, 1); assert.ok(POCKET.corner < 4);
+  const balls = [
+    { n: 0, x: 22, y: 24 }, { n: 1, x: 44, y: 9 }, { n: 2, x: 55, y: 28 }, { n: 3, x: 13, y: 6 },
+    { n: 8, x: 50, y: 17 }, { n: 9, x: 66, y: 30 }, { n: 10, x: 26, y: 14 },
+  ];
+  const r = planRun({ L: 72, W: 36, balls }, { game: '8ball', group: 'open', skill: 'advanced' });
+  console.log(`blackball plan: group=${r.group} complete=${r.complete} order=${r.steps.map(s => s.target).join(',')}`);
+  assert.ok(r.steps.length >= 1);
+  const groupOk = r.group === 'solids' ? n => n <= 7 : n => n >= 9;
+  assert.ok(r.steps.slice(0, -1).every(s => groupOk(s.target)));
+  if (r.complete) assert.equal(r.steps.at(-1).target, 8);
+  setBallSet('numbered');
 }
 console.log('all planner tests passed');

@@ -1,8 +1,8 @@
-import { R, TABLE_SIZES, BALL_HEX, isStripe, applyH, dist } from './geometry.js';
+import { R, BALL_SETS, setBallSet, tableSize, ballColor, drawsStripe, drawsNumber, ballName, groupName, isRedYellow, isSolid, isStripe, applyH, dist } from './geometry.js';
 import { analyse, tableHomography } from './vision.js';
 import { planRun } from './planner.js';
 import { viewport, drawScene, drawPhoto } from './render.js';
-import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
+import { renderSamplePhoto, SAMPLE_LAYOUT, SAMPLE_LAYOUT_RY } from './sample.js';
 
 {
   const $ = id => document.getElementById(id);
@@ -12,22 +12,47 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
     plan: null, step: 'all', view: 'plan', selected: null, addMode: false,
     drag: null, cssW: 800, isSample: false,
   };
-  const settings = { game: '8ball', group: 'open', skill: 'advanced', size: '9', banks: true };
+  const settings = { ballSet: 'numbered', game: '8ball', group: 'open', skill: 'advanced', size: '9', banks: true };
   try { Object.assign(settings, JSON.parse(localStorage.getItem('psp-settings') || '{}')); } catch (e) { /* storage unavailable */ }
-  for (const k of ['game', 'group', 'skill', 'size']) $(k).value = settings[k];
-  $('banks').checked = settings.banks;
-  ({ L: S.L, W: S.W } = TABLE_SIZES[settings.size] || TABLE_SIZES[9]);
+  if (!BALL_SETS[settings.ballSet]) settings.ballSet = 'numbered';
+
+  // Fill the game, group and table selects for the chosen ball set.
+  function configureSelects() {
+    setBallSet(settings.ballSet);
+    const ry = isRedYellow();
+    const games = ry ? [['8ball', 'Blackball (8-ball)'], ['clear', 'Clear the table']]
+      : [['8ball', '8-ball'], ['9ball', '9-ball'], ['10ball', '10-ball'], ['clear', 'Clear the table']];
+    if (!games.some(([v]) => v === settings.game)) settings.game = '8ball';
+    $('game').innerHTML = games.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    $('group').innerHTML = (ry ? [['open', 'Open table'], ['solids', 'Reds'], ['stripes', 'Yellows']]
+      : [['open', 'Open table'], ['solids', 'Solids (1–7)'], ['stripes', 'Stripes (9–15)']]).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    const spec = BALL_SETS[settings.ballSet];
+    if (!spec.sizes[settings.size]) settings.size = spec.defaultSize;
+    $('size').innerHTML = Object.entries(spec.sizes).map(([v, o]) => `<option value="${v}">${o.label}</option>`).join('');
+    for (const k of ['ballSet', 'game', 'group', 'skill', 'size']) $(k).value = settings[k];
+    $('banks').checked = settings.banks;
+    $('groupWrap').hidden = settings.game !== '8ball';
+    ({ L: S.L, W: S.W } = tableSize(settings.ballSet, settings.size));
+  }
+  configureSelects();
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pct = p => `${Math.min(99, Math.round(p * 100))}%`;
   const setStatus = (msg, err = false) => { $('status').textContent = msg; $('status').classList.toggle('err', err); };
   const pocketText = p => (p.kind === 'side' ? `${p.name} pocket` : `${p.name} pocket`);
 
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const editHint = () => `Drag a ball to correct it. Tap a ball to change its ${isRedYellow() ? 'colour' : 'number'}.`;
+  // Short label for a ball in text: "3" for numbered balls, "Red" for reds & yellows.
+  const label = n => (isRedYellow() ? cap(ballName(n)) : String(n));
+  // The ball as an object in a sentence: "the 5" / "a red" / "the black".
+  const nameIn = n => (isRedYellow() ? (n === 8 ? 'the black' : `a ${ballName(n)}`) : `the ${n}`);
+
   function ballChip(n) {
     if (n === -1) return '<span class="ball" style="background:#9aa39f"><i>?</i></span>';
-    const c = BALL_HEX[n];
-    const bg = isStripe(n) ? `linear-gradient(#f6f2e7 0 24%, ${c} 24% 76%, #f6f2e7 76%)` : c;
-    return `<span class="ball" style="background:${bg}">${n ? `<i>${n}</i>` : ''}</span>`;
+    const c = ballColor(n);
+    const bg = drawsStripe(n) ? `linear-gradient(#f6f2e7 0 24%, ${c} 24% 76%, #f6f2e7 76%)` : c;
+    return `<span class="ball" style="background:${bg}">${drawsNumber(n) ? `<i>${n}</i>` : ''}</span>`;
   }
 
   // ---- sizing & drawing ------------------------------------------------------
@@ -91,8 +116,14 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
     const unsure = S.balls.filter(b => b.conf < 0.25 || b.n === -1).length;
     const cue = S.balls.some(b => b.n === 0);
     const have = new Set(S.balls.map(b => b.n));
-    const missing = Array.from({ length: 15 }, (_, i) => i + 1).filter(n => !have.has(n));
-    const miss = missing.length && missing.length < 15 ? ` · not found: ${missing.join(', ')} (pocketed? if not, add them)` : '';
+    let miss = '';
+    if (isRedYellow()) {
+      const reds = S.balls.filter(b => isSolid(b.n)).length, yellows = S.balls.filter(b => isStripe(b.n)).length;
+      miss = ` · ${reds} red${reds === 1 ? '' : 's'}, ${yellows} yellow${yellows === 1 ? '' : 's'}` + (have.has(8) ? '' : ', no black');
+    } else {
+      const missing = Array.from({ length: 15 }, (_, i) => i + 1).filter(n => !have.has(n));
+      miss = missing.length && missing.length < 15 ? ` · not found: ${missing.join(', ')} (pocketed? if not, add them)` : '';
+    }
     setStatus(`${S.balls.length} balls found` + (unsure ? ` · check the ${unsure} ringed in orange` : '') + (cue ? '' : ' · no cue ball found, add it') + miss, !cue || unsure > 0);
     replan();
   }
@@ -109,13 +140,13 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
   }
 
   // ---- side panel ------------------------------------------------------------
-  const describe = st => `${st.target} in the ${pocketText(st.pocket)}${st.bank ? `, off the ${st.bank.rail}` : ''}`;
+  const describe = st => `${label(st.target)} in the ${pocketText(st.pocket)}${st.bank ? `, off the ${st.bank.rail}` : ''}`;
   const howText = st => `${Math.round(st.cutDeg)}° cut · ${st.hit} · ${st.speed}${st.spin ? `, ${st.spin}` : ''}`;
 
   function renderSide() {
     const P = S.plan || {};
     const steps = P.steps || [];
-    const groupTxt = settings.game === '8ball' && P.group ? ` · ${P.group}` : '';
+    const groupTxt = settings.game === '8ball' && P.group ? ` · ${groupName(P.group)}` : '';
     const sum = $('summary');
     if (P.error) {
       sum.className = 'summary fail';
@@ -137,7 +168,7 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
     renderDetail();
     renderStepbar();
     const opts = P.options || [];
-    $('options').innerHTML = opts.length ? opts.map(o => `<li>${ballChip(o.target)}<span>${esc(`${o.target} in the ${pocketText(o.pocket)}`)}${o.bank ? esc(`, off the ${o.bank.rail}`) : ''}<span class="how">${esc(`${Math.round(o.cutDeg)}° cut · ${o.hit}`)}</span></span><span class="pct">${pct(o.makeP)}</span></li>`).join('')
+    $('options').innerHTML = opts.length ? opts.map(o => `<li>${ballChip(o.target)}<span>${esc(`${label(o.target)} in the ${pocketText(o.pocket)}`)}${o.bank ? esc(`, off the ${o.bank.rail}`) : ''}<span class="how">${esc(`${Math.round(o.cutDeg)}° cut · ${o.hit}`)}</span></span><span class="pct">${pct(o.makeP)}</span></li>`).join('')
       : '<li class="empty">No legal ball has a clear line to a pocket.</li>';
   }
 
@@ -151,7 +182,7 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
     const st = steps[S.step];
     let after;
     if (st.win) after = 'Make it and the game is yours.';
-    else if (st.nextShot) after = `The cue ball should stop by the blue ring, leaving the ${st.nextShot.target} in the ${st.nextShot.pocket} pocket at about a ${Math.round(st.nextShot.cutDeg)}° cut.`;
+    else if (st.nextShot) after = `The cue ball should stop by the blue ring, leaving ${nameIn(st.nextShot.target)} in the ${st.nextShot.pocket} pocket at about a ${Math.round(st.nextShot.cutDeg)}° cut.`;
     else after = '';
     const risk = st.risky ? ' Control the pace: a little harder or softer risks a scratch.' : '';
     box.innerHTML = `<h3>Shot ${S.step + 1}: ${esc(describe(st))}</h3>
@@ -179,7 +210,7 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
     $('tabPhoto').setAttribute('aria-selected', String(v === 'photo'));
     $('stepbar').hidden = v !== 'plan';
     $('editHint').textContent = v === 'plan'
-      ? 'Drag a ball to correct it. Tap a ball to change its number.'
+      ? editHint()
       : 'Drag the four numbered corners onto the outer corners of the cloth, where it meets the wooden rail.';
     $('addBall').hidden = v !== 'plan';
     draw();
@@ -190,10 +221,17 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
     const b = S.selected;
     $('ballEditor').hidden = !b;
     if (!b) return;
+    if (isRedYellow()) {
+      $('edTitle').textContent = b.n === -1 ? 'Unknown ball: pick its colour' : cap(ballName(b.n));
+      const kinds = [['cue', 0, '#f6f3ea'], ['red', 1, ballColor(1)], ['yellow', 9, ballColor(9)], ['black', 8, ballColor(8)]];
+      const kindOf = n => (n === 0 ? 'cue' : n === 8 ? 'black' : isSolid(n) ? 'red' : isStripe(n) ? 'yellow' : '');
+      $('chips').innerHTML = kinds.map(([k, , c]) => `<button type="button" data-kind="${k}" aria-pressed="${kindOf(b.n) === k}" aria-label="${k}" style="background:${c}"></button>`).join('');
+      return;
+    }
     $('edTitle').textContent = b.n === 0 ? 'Cue ball' : b.n === -1 ? 'Unknown ball: pick its number' : `${b.n}-ball`;
     const nums = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     $('chips').innerHTML = nums.map(n => {
-      const c = BALL_HEX[n];
+      const c = ballColor(n);
       const bg = isStripe(n) ? `linear-gradient(#f6f2e7 0 24%, ${c} 24% 76%, #f6f2e7 76%)` : c;
       const ink = [0, 1, 5, 9, 13].includes(n) || isStripe(n) ? '#111' : '#fff';
       return `<button type="button" data-n="${n}" aria-pressed="${b.n === n}" aria-label="${n === 0 ? 'cue ball' : n + '-ball'}" style="background:${bg};color:${ink}">${n === 0 ? '' : n}</button>`;
@@ -201,6 +239,22 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
   }
 
   $('chips').addEventListener('click', e => {
+    const kb = e.target.closest('button[data-kind]');
+    if (kb && S.selected) {
+      const kind = kb.dataset.kind, b = S.selected;
+      const range = { cue: [0, 0], black: [8, 8], red: [1, 7], yellow: [9, 15] }[kind];
+      if (b.n >= range[0] && b.n <= range[1]) return;
+      const used = new Set(S.balls.filter(x => x !== b).map(x => x.n));
+      let n = -1;
+      for (let k = range[0]; k <= range[1]; k++) if (!used.has(k)) { n = k; break; }
+      if (n === -1) {
+        if (kind === 'cue' || kind === 'black') { const other = S.balls.find(x => x !== b && x.n === range[0]); other.n = b.n; n = range[0]; }
+        else { setStatus(`There are already 7 ${kind}s on the table.`, true); return; }
+      }
+      b.n = n; b.conf = 1;
+      renderEditor(); replan();
+      return;
+    }
     const btn = e.target.closest('button[data-n]');
     if (!btn || !S.selected) return;
     const n = Number(btn.dataset.n);
@@ -216,7 +270,7 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
   $('addBall').addEventListener('click', () => {
     S.addMode = !S.addMode;
     $('addBall').setAttribute('aria-pressed', String(S.addMode));
-    $('editHint').textContent = S.addMode ? 'Tap the table where the ball sits.' : 'Drag a ball to correct it. Tap a ball to change its number.';
+    $('editHint').textContent = S.addMode ? 'Tap the table where the ball sits.' : editHint();
   });
   $('rotate').addEventListener('click', () => {
     if (S.photo && S.corners) { const c = S.corners; runVision([c[1], c[2], c[3], c[0]]); }
@@ -243,7 +297,7 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
       const nb = { n, x: Math.min(S.L - R, Math.max(R, t.x)), y: Math.min(S.W - R, Math.max(R, t.y)), conf: 1 };
       S.balls.push(nb); S.selected = nb; S.addMode = false;
       $('addBall').setAttribute('aria-pressed', 'false');
-      $('editHint').textContent = 'Drag a ball to correct it. Tap a ball to change its number.';
+      $('editHint').textContent = editHint();
       renderEditor(); replan();
       return;
     }
@@ -352,8 +406,10 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
   function loadSample() {
     $('videoBar').hidden = true;
     S.isSample = true;
-    if (settings.size !== '9') { settings.size = '9'; $('size').value = '9'; ({ L: S.L, W: S.W } = TABLE_SIZES[9]); }
-    useSource(renderSamplePhoto(SAMPLE_LAYOUT, S.L, S.W), 'example photo');
+    const ry = isRedYellow();
+    const size = ry ? '7' : '9';
+    if (settings.size !== size) { settings.size = size; $('size').value = size; ({ L: S.L, W: S.W } = tableSize(settings.ballSet, size)); }
+    useSource(renderSamplePhoto(ry ? SAMPLE_LAYOUT_RY : SAMPLE_LAYOUT, S.L, S.W, ry ? '#17734a' : '#0f6e5c'), 'example photo');
   }
   $('sampleBtn').addEventListener('click', loadSample);
 
@@ -373,12 +429,20 @@ import { renderSamplePhoto, SAMPLE_LAYOUT } from './sample.js';
 
   $('settings').addEventListener('change', () => {
     const oldSize = settings.size;
+    if ($('ballSet').value !== settings.ballSet) {
+      settings.ballSet = $('ballSet').value;
+      configureSelects();
+      try { localStorage.setItem('psp-settings', JSON.stringify(settings)); } catch (e) { /* ignore */ }
+      S.selected = null; renderEditor();
+      if (S.isSample || !S.imgData) loadSample(); else runVision(S.corners);
+      return;
+    }
     settings.game = $('game').value; settings.group = $('group').value; settings.skill = $('skill').value;
     settings.size = $('size').value; settings.banks = $('banks').checked;
     $('groupWrap').hidden = settings.game !== '8ball';
     try { localStorage.setItem('psp-settings', JSON.stringify(settings)); } catch (e) { /* ignore */ }
     if (settings.size !== oldSize) {
-      const { L, W } = TABLE_SIZES[settings.size];
+      const { L, W } = tableSize(settings.ballSet, settings.size);
       if (S.imgData) { S.L = L; S.W = W; runVision(S.corners); return; }
       S.balls.forEach(b => { b.x *= L / S.L; b.y *= W / S.W; });
       S.L = L; S.W = W;

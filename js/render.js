@@ -1,5 +1,5 @@
 // Canvas drawing for the top-down table diagram and the plan overlay.
-import { R, CUSHION, BALL_HEX, isStripe, pockets } from './geometry.js';
+import { R, CUSHION, POCKET, ballColor, drawsStripe, drawsNumber, isRedYellow, isSolid, pockets } from './geometry.js';
 
 export const MARGIN = 6.4; // inches of rail drawn around the playing surface
 
@@ -40,7 +40,7 @@ export function drawTable(g, vp, L, W) {
   for (const p of pockets(L, W)) {
     const off = p.kind === 'corner' ? 0.9 : 0.6;
     const px = X(p.x - p.nx * off), py = X(p.y - p.ny * off);
-    g.fillStyle = '#050505'; g.beginPath(); g.arc(px, py, (p.kind === 'corner' ? 2.5 : 2.35) * s, 0, 7); g.fill();
+    g.fillStyle = '#050505'; g.beginPath(); g.arc(px, py, (p.kind === 'corner' ? POCKET.corner * 0.54 : POCKET.side * 0.47) * s, 0, 7); g.fill();
     g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 0.5 * s; g.stroke();
   }
 }
@@ -54,12 +54,11 @@ export function drawBall(g, x, y, n, r, { alpha = 1, ring = null } = {}) {
   g.globalAlpha = alpha;
   g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(x + r * 0.18, y + r * 0.22, r, r * 0.95, 0, 0, 7); g.fill();
   g.beginPath(); g.arc(x, y, r, 0, 7); g.save(); g.clip();
-  if (n === -1) { g.fillStyle = '#9aa39f'; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  else if (isStripe(n)) {
+  if (drawsStripe(n)) {
     g.fillStyle = '#f6f2e7'; g.fillRect(x - r, y - r, 2 * r, 2 * r);
-    g.fillStyle = BALL_HEX[n]; g.fillRect(x - r, y - r * 0.55, 2 * r, r * 1.1);
-  } else { g.fillStyle = BALL_HEX[n]; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  if (n !== 0) {
+    g.fillStyle = ballColor(n); g.fillRect(x - r, y - r * 0.55, 2 * r, r * 1.1);
+  } else { g.fillStyle = ballColor(n); g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  if (n === -1 || drawsNumber(n)) {
     g.fillStyle = '#fbf8ef'; g.beginPath(); g.arc(x, y, r * 0.5, 0, 7); g.fill();
     g.fillStyle = '#111'; g.font = `700 ${Math.max(7, r * 0.78)}px Barlow, system-ui, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -168,7 +167,7 @@ export function drawPhoto(g, cw, ch, img, fit, corners, ballsImg, activeCorner) 
     g.strokeStyle = b.n === 0 ? '#ffffff' : '#ffd24a'; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, Math.max(6, b.r * fit.k), 0, 7); g.stroke();
     g.fillStyle = '#000a'; g.font = '700 12px Barlow, system-ui, sans-serif';
-    const label = b.n === 0 ? 'cue' : b.n === -1 ? '?' : String(b.n);
+    const label = b.n === 0 ? 'cue' : b.n === -1 ? '?' : isRedYellow() ? (b.n === 8 ? 'black' : isSolid(b.n) ? 'red' : 'yellow') : String(b.n);
     const tw = g.measureText(label).width + 8;
     g.fillRect(p.x + 8, p.y - 22, tw, 16); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(label, p.x + 12, p.y - 14);
   }

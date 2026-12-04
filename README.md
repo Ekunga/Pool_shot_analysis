@@ -4,6 +4,13 @@ A website that reads a photo or video of a pool table and maps out every shot
 of the run-out: which ball, which pocket, how to hit it, and where the cue ball
 should end up for the next shot.
 
+Works with both ball sets:
+
+- **Numbered balls** (American pool, 2¼″ balls 1–15) for 8-ball, 9-ball,
+  10-ball or clearing the table, on 7, 8 or 9 ft tables.
+- **Reds & yellows** (English blackball pool, 2″ balls, 7 reds, 7 yellows and
+  the black) on 6 or 7 ft tables with the tighter English pockets.
+
 Everything runs in the browser (plain HTML/CSS/JS modules, no build step, no
 server). Photos and videos are never uploaded.
 
@@ -28,7 +35,8 @@ modules on `file://`.)
    onto the outer corners of the cloth if they're off. In the *Shot map* tab,
    drag balls to fix positions, tap a ball to change its number, or add/remove
    balls. Orange rings mark balls the detector was unsure about.
-3. **Pick the game** (8-ball open/solids/stripes, 9-ball, 10-ball, or clear the
+3. **Pick the balls** (numbered, or reds & yellows), **the game** (8-ball /
+   blackball with open table or your group, 9-ball, 10-ball, or clear the
    table), your level and table size.
 4. **Follow the plan.** Step through each shot to see the aim line, ghost ball,
    object-ball path, cue tip position, speed, and where the cue ball stops.

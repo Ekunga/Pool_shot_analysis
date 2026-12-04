@@ -1,5 +1,5 @@
 // Shot geometry, make-probability model and cue-ball position simulation.
-import { R, pockets, sub, add, mul, dot, len, dist, norm, segDist, deg } from './geometry.js';
+import { R, POCKET, pockets, sub, add, mul, dot, len, dist, norm, segDist, deg } from './geometry.js';
 
 // Aim error (standard deviation of cue-ball direction, radians) per skill level.
 export const SKILL_SIGMA = {
@@ -109,7 +109,7 @@ export function shotsOnBall(table, cue, obj, balls, { sigma, banks = true }) {
     const inDir = norm(sub(P, legs[legs.length - 1][0]));
     const approach = Math.acos(Math.max(-1, Math.min(1, -(inDir.x * P.nx + inDir.y * P.ny))));
     if (approach > (P.kind === 'corner' ? CORNER_MAX_APPROACH : SIDE_MAX_APPROACH)) return;
-    const mouth = P.kind === 'corner' ? 4.6 : 5.0;
+    const mouth = P.kind === 'corner' ? POCKET.corner : POCKET.side;
     const tol = (mouth / 2) * Math.cos(approach) - 0.55 * R;
     if (tol <= 0.1) return;
     const dOP = legs.reduce((s, [a, b]) => s + dist(a, b), 0);
@@ -140,7 +140,7 @@ export function traceCue(table, start, dir, budget, balls) {
     const s = Math.min(left, tw);
     const q = add(p, mul(d, s));
     for (const pk of P) {
-      const cap = pk.kind === 'corner' ? 2.6 : 2.4;
+      const cap = (pk.kind === 'corner' ? POCKET.corner * 0.565 : POCKET.side * 0.48);
       const px = { x: pk.x, y: pk.kind === 'side' ? (pk.y < 0 ? 0 : W) : pk.y };
       if (segDist(px, p, q) < cap) { path.push(q); return { end: q, path, scratch: true }; }
     }

@@ -1,6 +1,6 @@
 // Renders a synthetic "photo" of a table in perspective, used as the
 // built-in example and as a self-test for the detector.
-import { R, CUSHION, BALL_HEX, homography, applyH, isStripe } from './geometry.js';
+import { R, CUSHION, POCKET, ballColor, drawsStripe, drawsNumber, homography, applyH } from './geometry.js';
 
 export const SAMPLE_LAYOUT = [
   { n: 0, x: 31, y: 33 }, { n: 1, x: 61, y: 14 }, { n: 2, x: 76, y: 39 }, { n: 3, x: 18, y: 9 },
@@ -9,7 +9,15 @@ export const SAMPLE_LAYOUT = [
   { n: 14, x: 24, y: 26 },
 ];
 
-function topTexture(balls, L, W, S) {
+// English blackball example on a 7 ft (72 x 36) table: reds are 1-7, yellows 9-15.
+export const SAMPLE_LAYOUT_RY = [
+  { n: 0, x: 22, y: 24 }, { n: 1, x: 44, y: 9 }, { n: 2, x: 55, y: 28 }, { n: 3, x: 13, y: 6 },
+  { n: 4, x: 63, y: 8 }, { n: 5, x: 30, y: 31 }, { n: 8, x: 50, y: 17 },
+  { n: 9, x: 66, y: 30 }, { n: 10, x: 26, y: 14 }, { n: 11, x: 39, y: 22 }, { n: 12, x: 47, y: 33 },
+  { n: 13, x: 8, y: 27 }, { n: 15, x: 60, y: 19 },
+];
+
+function topTexture(balls, L, W, S, cloth) {
   const rail = 4.5, c = CUSHION, m = rail + c;
   const cv = new OffscreenCanvasOrCanvas(Math.round((L + 2 * m) * S), Math.round((W + 2 * m) * S));
   const g = cv.getContext('2d');
@@ -19,14 +27,14 @@ function topTexture(balls, L, W, S) {
   wood.addColorStop(0, '#6b3a1f'); wood.addColorStop(0.5, '#4a2612'); wood.addColorStop(1, '#5d3118');
   g.fillStyle = wood; g.fillRect(0, 0, cv.width, cv.height);
   // cloth incl. cushions
-  g.fillStyle = '#0f6e5c'; g.fillRect(X(-c), X(-c), (L + 2 * c) * S, (W + 2 * c) * S);
+  g.fillStyle = cloth; g.fillRect(X(-c), X(-c), (L + 2 * c) * S, (W + 2 * c) * S);
   const glow = g.createRadialGradient(X(L / 2), X(W / 2), 10, X(L / 2), X(W / 2), L * S * 0.6);
   glow.addColorStop(0, 'rgba(255,255,220,0.10)'); glow.addColorStop(1, 'rgba(0,0,0,0.18)');
   g.fillStyle = glow; g.fillRect(X(-c), X(-c), (L + 2 * c) * S, (W + 2 * c) * S);
   // pockets
   g.fillStyle = '#060606';
   for (const [px, py] of [[0, 0], [L / 2, -0.6], [L, 0], [0, W], [L / 2, W + 0.6], [L, W]]) {
-    g.beginPath(); g.arc(X(px + (px === 0 ? -0.9 : px === L ? 0.9 : 0)), X(py + (py <= 0 ? -0.9 : 0.9)), 2.6 * S, 0, 7); g.fill();
+    g.beginPath(); g.arc(X(px + (px === 0 ? -0.9 : px === L ? 0.9 : 0)), X(py + (py <= 0 ? -0.9 : 0.9)), POCKET.corner * 0.565 * S, 0, 7); g.fill();
   }
   // diamonds
   g.fillStyle = '#efe6cf';
@@ -39,16 +47,16 @@ function topTexture(balls, L, W, S) {
     const x = X(b.x), y = X(b.y), r = R * S;
     g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(x + r * 0.25, y + r * 0.3, r * 1.02, r * 0.95, 0, 0, 7); g.fill();
     g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
-    if (isStripe(b.n)) {
+    if (drawsStripe(b.n)) {
       g.fillStyle = '#f4f1e8'; g.fillRect(x - r, y - r, 2 * r, 2 * r);
       const a = rnd() * Math.PI;
       g.translate(x, y); g.rotate(a);
-      g.fillStyle = BALL_HEX[b.n]; g.fillRect(-r, -r * 0.5, 2 * r, r);
+      g.fillStyle = ballColor(b.n); g.fillRect(-r, -r * 0.5, 2 * r, r);
       g.rotate(-a); g.translate(-x, -y);
     } else {
-      g.fillStyle = BALL_HEX[b.n]; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+      g.fillStyle = ballColor(b.n); g.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
-    if (b.n > 0) {
+    if (drawsNumber(b.n)) {
       const a = rnd() * 6.28, o = rnd() * r * 0.25;
       g.fillStyle = '#f7f4ec'; g.beginPath(); g.arc(x + Math.cos(a) * o, y + Math.sin(a) * o, r * 0.33, 0, 7); g.fill();
     }
@@ -67,9 +75,9 @@ function OffscreenCanvasOrCanvas(w, h) {
 }
 
 // Returns a canvas holding the perspective "photo".
-export function renderSamplePhoto(balls = SAMPLE_LAYOUT, L = 100, W = 50) {
+export function renderSamplePhoto(balls = SAMPLE_LAYOUT, L = 100, W = 50, cloth = '#0f6e5c') {
   const S = 10;
-  const { cv: tex, m } = topTexture(balls, L, W, S);
+  const { cv: tex, m } = topTexture(balls, L, W, S, cloth);
   const tg = tex.getContext('2d').getImageData(0, 0, tex.width, tex.height);
   const OW = 1200, OH = 820;
   const out = document.createElement('canvas');

@@ -1,6 +1,6 @@
 // In-browser image analysis: find the table cloth, rectify it to a top-down
 // view and locate/identify the balls. Pure JS on ImageData, no libraries.
-import { R, CUSHION, homography, applyH, invertH, rgb2hsv, hueDiff } from './geometry.js';
+import { R, CUSHION, homography, applyH, invertH, rgb2hsv, hueDiff, isRedYellow } from './geometry.js';
 
 export const PX_PER_IN = 8;
 
@@ -240,8 +240,8 @@ export function findBalls(top, L, W, S = PX_PER_IN) {
     }
     if (balls.some(b => Math.hypot(b.px - cc.x, b.py - cc.y) < r * 1.3)) continue;
     const feat = colourFeatures(hsv, w, h, cc, r);
-    if (feat.n < area * 0.3) continue;
-    balls.push({ px: cc.x, py: cc.y, x: cc.x / S - c, y: cc.y / S - c, ...feat });
+    if (feat.px < area * 0.3) continue;
+    balls.push({ ...feat, px: cc.x, py: cc.y, x: cc.x / S - c, y: cc.y / S - c });
   }
   assignNumbers(balls);
   return balls.map(b => ({
@@ -294,10 +294,42 @@ function colourFeatures(hsv, w, h, cc, r) {
   }
   let hue = (Math.atan2(hy, hx) * 180) / Math.PI;
   if (hue < 0) hue += 360;
-  return { n, fw: white / (n || 1), fb: black / (n || 1), fc: col / (n || 1), hue, cv: col ? cv / col : 0 };
+  return { px: n, fw: white / (n || 1), fb: black / (n || 1), fc: col / (n || 1), hue, cv: col ? cv / col : 0 };
+}
+
+// Reds & yellows: one cue, one black, then up to 7 of each colour. Reds get
+// ids 1-7 and yellows 9-15 so the 8-ball rules apply unchanged.
+function assignRedYellow(balls) {
+  const score = b => {
+    const colour = Math.min(1, b.fc * 2.5);
+    const red = Math.exp(-((hueDiff(b.hue, 356) / 20) ** 2)) * colour;
+    const yellow = Math.exp(-((hueDiff(b.hue, 47) / 20) ** 2)) * colour;
+    return { 0: b.fw * 1.3 - b.fc * 1.2 - b.fb, 8: b.fb * 1.6 - b.fw * 0.8 - b.fc * 0.5, red, yellow };
+  };
+  const sc = balls.map(score);
+  const pickOne = key => {
+    let bi = -1;
+    balls.forEach((b, i) => { if (b.n === undefined && (bi < 0 || sc[i][key] > sc[bi][key])) bi = i; });
+    // only take it if this ball looks more like `key` than like a colour
+    if (bi >= 0 && sc[bi][key] > Math.max(sc[bi].red, sc[bi].yellow, 0.05)) { balls[bi].n = +key; balls[bi].conf = Math.min(1, sc[bi][key]); }
+  };
+  pickOne('0'); pickOne('8');
+  const next = { red: 1, yellow: 9 };
+  const order = balls.map((b, i) => i).filter(i => balls[i].n === undefined)
+    .sort((a, b) => Math.max(sc[b].red, sc[b].yellow) - Math.max(sc[a].red, sc[a].yellow));
+  for (const i of order) {
+    const pref = sc[i].red >= sc[i].yellow ? 'red' : 'yellow';
+    const alt = pref === 'red' ? 'yellow' : 'red';
+    const lim = { red: 8, yellow: 16 };
+    const c = next[pref] < lim[pref] ? pref : next[alt] < lim[alt] ? alt : null;
+    if (!c) { balls[i].n = -1; balls[i].conf = 0; continue; }
+    balls[i].n = next[c]++;
+    balls[i].conf = c === pref ? Math.min(1, Math.max(sc[i].red, sc[i].yellow)) : 0.1;
+  }
 }
 
 function assignNumbers(balls) {
+  if (isRedYellow()) return assignRedYellow(balls);
   const cands = [];
   balls.forEach((b, i) => {
     cands.push({ i, n: 0, s: b.fw * 1.3 - b.fc * 1.2 - b.fb });
