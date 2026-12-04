@@ -1,75 +1,72 @@
-// Table geometry, ball data and small maths helpers.
+// Table geometry, ball sets and small maths helpers.
 // Planning happens top-down in inches: x along the long rail (0..L),
-// y along the short rail (0..W), origin at the top-left cushion nose.
+// y along the short rail (0..W), origin at one corner of the playing surface.
 
-export const CUSHION = 1.9;         // cloth-covered cushion width beyond the playing surface
+export const CUSHION = 1.9; // cloth-covered cushion width beyond the playing surface
 
-// Two equipment families. Numbered: American pool, 2 1/4" balls 1-15.
-// Red & yellow: English blackball pool, 2" balls, 7 reds, 7 yellows, black,
-// tighter rounded pockets on smaller tables. Internally reds use ids 1-7,
-// yellows 9-15 and the black 8, so the 8-ball rules apply unchanged.
+// Reds & yellows (English / Australian 8-ball): 2" balls, tight pockets.
+// Numbered (American): 2 1/4" balls 1-15. Internally reds use ids 1-7 and
+// yellows 9-15 (like solids/stripes), the black is 8 and the cue ball 0.
 export const BALL_SETS = {
-  numbered: {
-    label: 'Numbered balls', ballD: 2.25, corner: 4.6, side: 5.0,
-    sizes: { 7: { L: 78, W: 39, label: '7 ft (bar box)' }, 8: { L: 88, W: 44, label: '8 ft' }, 9: { L: 100, W: 50, label: '9 ft' } },
-    defaultSize: '9',
-  },
   redyellow: {
     label: 'Reds & yellows', ballD: 2.0, corner: 3.6, side: 3.9,
-    sizes: { 6: { L: 66, W: 33, label: '6 ft' }, 7: { L: 72, W: 36, label: '7 ft (standard)' } },
+    sizes: { 6: { L: 66, W: 33, label: '6 ft' }, 7: { L: 72, W: 36, label: '7 ft' }, 8: { L: 84, W: 42, label: '8 ft' } },
     defaultSize: '7',
+  },
+  numbered: {
+    label: 'Numbered balls', ballD: 2.25, corner: 4.6, side: 5.0,
+    sizes: { 7: { L: 78, W: 39, label: '7 ft' }, 8: { L: 88, W: 44, label: '8 ft' }, 9: { L: 100, W: 50, label: '9 ft' } },
+    defaultSize: '8',
   },
 };
 
-export let BALL_SET = 'numbered';
-export let R = BALL_SETS.numbered.ballD / 2;   // ball radius
-export let POCKET = { corner: 4.6, side: 5.0 }; // pocket mouth widths
+export let BALL_SET = 'redyellow';
+export let R = 1;                               // ball radius (inches)
+export let POCKET = { corner: 3.6, side: 3.9 }; // pocket mouth widths
 
 export function setBallSet(name) {
-  const spec = BALL_SETS[name] || BALL_SETS.numbered;
-  BALL_SET = BALL_SETS[name] ? name : 'numbered';
+  BALL_SET = BALL_SETS[name] ? name : 'redyellow';
+  const spec = BALL_SETS[BALL_SET];
   R = spec.ballD / 2;
   POCKET = { corner: spec.corner, side: spec.side };
 }
 
-export const tableSize = (set, size) => {
-  const sizes = (BALL_SETS[set] || BALL_SETS.numbered).sizes;
-  return sizes[size] || sizes[(BALL_SETS[set] || BALL_SETS.numbered).defaultSize];
-};
+export function tableSize(set, size) {
+  const spec = BALL_SETS[set] || BALL_SETS.redyellow;
+  return spec.sizes[size] || spec.sizes[spec.defaultSize];
+}
 
-// Display colours for ball numbers (CSS hex). 9-15 reuse 1-7 as stripes.
 export const BALL_HEX = {
-  0: '#f6f3ea', 1: '#f5c400', 2: '#1f4fd1', 3: '#d42a22', 4: '#6b2a8f',
-  5: '#ff7a12', 6: '#138a43', 7: '#7a1f1f', 8: '#151515',
+  0: '#f4f0e2', 1: '#f5c400', 2: '#1f4fd1', 3: '#d42a22', 4: '#6b2a8f',
+  5: '#ff7a12', 6: '#138a43', 7: '#7a1f1f', 8: '#141414',
 };
 for (let n = 9; n <= 15; n++) BALL_HEX[n] = BALL_HEX[n - 8];
+const RY_HEX = { red: '#d3182b', yellow: '#f7b81c' };
 
-export const COLOR_NAMES = { 1: 'yellow', 2: 'blue', 3: 'red', 4: 'purple', 5: 'orange', 6: 'green', 7: 'maroon', 8: 'black' };
-
-export const isStripe = n => n >= 9 && n <= 15;
-export const isSolid = n => n >= 1 && n <= 7;
-
-const RY_HEX = { red: '#cc1f2d', yellow: '#f4c20d' };
 export const isRedYellow = () => BALL_SET === 'redyellow';
+export const isSolid = n => n >= 1 && n <= 7;
+export const isStripe = n => n >= 9 && n <= 15;
 
-// Display colour of a ball in the current set.
 export function ballColor(n) {
-  if (isRedYellow() && n !== 0 && n !== 8 && n > 0) return isSolid(n) ? RY_HEX.red : RY_HEX.yellow;
+  if (n === -1) return '#9aa39f';
+  if (isRedYellow() && n > 0 && n !== 8) return isSolid(n) ? RY_HEX.red : RY_HEX.yellow;
   return BALL_HEX[n] || '#9aa39f';
 }
-// Whether to draw the ball with a stripe and number.
 export const drawsStripe = n => !isRedYellow() && isStripe(n);
 export const drawsNumber = n => !isRedYellow() && n > 0;
 
 export function ballName(n) {
   if (n === 0) return 'cue ball';
   if (n === -1) return 'unknown ball';
-  if (isRedYellow()) return n === 8 ? 'black' : isSolid(n) ? 'red' : 'yellow';
+  if (n === 8) return isRedYellow() ? 'black' : '8-ball';
+  if (isRedYellow()) return isSolid(n) ? 'red' : 'yellow';
   return `${n}-ball`;
 }
 
+// Group ids are 'solids' (reds / 1-7) and 'stripes' (yellows / 9-15).
 export function groupName(group) {
-  if (isRedYellow()) return group === 'solids' ? 'reds' : group === 'stripes' ? 'yellows' : group;
+  if (group === 'open') return 'open table';
+  if (isRedYellow()) return group === 'solids' ? 'reds' : 'yellows';
   return group;
 }
 
@@ -77,12 +74,12 @@ export function pockets(L, W) {
   const s = Math.SQRT1_2;
   const off = isRedYellow() ? 0.2 : 0.4;
   return [
-    { id: 'tl', name: 'top-left corner', x: 0, y: 0, kind: 'corner', nx: s, ny: s },
-    { id: 'ts', name: 'top side', x: L / 2, y: -off, kind: 'side', nx: 0, ny: 1 },
-    { id: 'tr', name: 'top-right corner', x: L, y: 0, kind: 'corner', nx: -s, ny: s },
-    { id: 'bl', name: 'bottom-left corner', x: 0, y: W, kind: 'corner', nx: s, ny: -s },
-    { id: 'bs', name: 'bottom side', x: L / 2, y: W + off, kind: 'side', nx: 0, ny: -1 },
-    { id: 'br', name: 'bottom-right corner', x: L, y: W, kind: 'corner', nx: -s, ny: -s },
+    { id: 'tl', x: 0, y: 0, kind: 'corner', nx: s, ny: s },
+    { id: 'ts', x: L / 2, y: -off, kind: 'side', nx: 0, ny: 1 },
+    { id: 'tr', x: L, y: 0, kind: 'corner', nx: -s, ny: s },
+    { id: 'bl', x: 0, y: W, kind: 'corner', nx: s, ny: -s },
+    { id: 'bs', x: L / 2, y: W + off, kind: 'side', nx: 0, ny: -1 },
+    { id: 'br', x: L, y: W, kind: 'corner', nx: -s, ny: -s },
   ];
 }
 
@@ -96,7 +93,6 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const norm = a => { const l = Math.hypot(a.x, a.y) || 1; return { x: a.x / l, y: a.y / l }; };
 export const deg = r => (r * 180) / Math.PI;
 
-// Shortest distance from point p to segment a-b.
 export function segDist(p, a, b) {
   const abx = b.x - a.x, aby = b.y - a.y;
   const l2 = abx * abx + aby * aby;
@@ -106,7 +102,6 @@ export function segDist(p, a, b) {
 }
 
 // ---- homography ------------------------------------------------------------
-// Returns 3x3 matrix (flat array of 9) mapping src[i] -> dst[i] for 4 points.
 export function homography(src, dst) {
   const A = [], b = [];
   for (let i = 0; i < 4; i++) {
@@ -114,8 +109,7 @@ export function homography(src, dst) {
     A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
     A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
   }
-  const h = solve(A, b);
-  return [...h, 1];
+  return [...solve(A, b), 1];
 }
 
 export function applyH(H, x, y) {
@@ -127,8 +121,7 @@ export function invertH(m) {
   const [a, b, c, d, e, f, g, h, i] = m;
   const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
   const det = a * A + b * B + c * C;
-  const inv = [A, -(b * i - c * h), b * f - c * e, B, a * i - c * g, -(a * f - c * d), C, -(a * h - b * g), a * e - b * d];
-  return inv.map(v => v / det);
+  return [A, -(b * i - c * h), b * f - c * e, B, a * i - c * g, -(a * f - c * d), C, -(a * h - b * g), a * e - b * d].map(v => v / det);
 }
 
 function solve(A, b) {
