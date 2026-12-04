@@ -1,0 +1,1 @@
+{ "name": "pool-shot-planner", "private": true, "type": "module", "scripts": { "test": "node tests/planner.test.mjs" } }

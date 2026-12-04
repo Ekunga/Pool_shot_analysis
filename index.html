@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pool Shot Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top band">
+  <div class="brand">
+    <h1>Pool Shot Planner</h1>
+    <p>Drop in a photo or video of your table. Get every shot of the run-out, with where to leave the cue ball.</p>
+  </div>
+  <div class="actions">
+    <label class="btn primary" for="file">Upload photo or video</label>
+    <input id="file" type="file" accept="image/*,video/*" hidden>
+    <button class="btn" id="sampleBtn" type="button">Load example table</button>
+  </div>
+</header>
+
+<main class="work">
+  <section class="stage" id="stage" aria-label="Table">
+    <div class="bar">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabPlan" aria-selected="true" type="button">Shot map</button>
+        <button role="tab" id="tabPhoto" aria-selected="false" type="button">Photo</button>
+      </div>
+      <p class="status" id="status" aria-live="polite">Example table loaded</p>
+    </div>
+
+    <div class="videobar" id="videoBar" hidden>
+      <video id="video" muted playsinline controls></video>
+      <div class="vcontrols">
+        <p>Pause where the balls are still, then use that frame.</p>
+        <button class="btn primary" id="useFrame" type="button">Use this frame</button>
+        <button class="btn" id="findStill" type="button">Find last still moment</button>
+      </div>
+    </div>
+
+    <div class="canvasWrap" id="canvasWrap">
+      <canvas id="cv"></canvas>
+      <div class="drop" id="drop" hidden>Drop the photo or video here</div>
+    </div>
+
+    <div class="stepbar" id="stepbar">
+      <button class="btn icon" id="prev" type="button" aria-label="Previous shot">&#8249;</button>
+      <button class="btn" id="allBtn" type="button">Whole run</button>
+      <span id="stepLabel">8 shots</span>
+      <button class="btn icon" id="next" type="button" aria-label="Next shot">&#8250;</button>
+    </div>
+
+    <div class="edit" id="editBar">
+      <p id="editHint">Drag a ball to correct it. Tap a ball to change its number.</p>
+      <div class="editBtns">
+        <button class="btn" id="addBall" type="button" aria-pressed="false">Add a ball</button>
+        <button class="btn" id="rotate" type="button">Turn table 90°</button>
+      </div>
+    </div>
+
+    <div class="editor" id="ballEditor" hidden>
+      <div class="edHead"><strong id="edTitle">3-ball</strong><button class="btn small" id="removeBall" type="button">Remove ball</button></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="summary" id="summary"></div>
+    <div class="detail" id="detail"></div>
+    <ol class="steps" id="steps"></ol>
+    <button class="btn wide" id="copyPlan" type="button">Copy plan as text</button>
+
+    <form class="settings" id="settings">
+      <h2>Game</h2>
+      <div class="grid2">
+        <label>Game
+          <select id="game"><option value="8ball">8-ball</option><option value="9ball">9-ball</option><option value="10ball">10-ball</option><option value="clear">Clear the table</option></select>
+        </label>
+        <label id="groupWrap">Your group
+          <select id="group"><option value="open">Open table</option><option value="solids">Solids (1–7)</option><option value="stripes">Stripes (9–15)</option></select>
+        </label>
+        <label>Your level
+          <select id="skill"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced" selected>Advanced</option><option value="pro">Pro</option></select>
+        </label>
+        <label>Table
+          <select id="size"><option value="7">7 ft (bar box)</option><option value="8">8 ft</option><option value="9" selected>9 ft</option></select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="banks" checked> Consider bank shots</label>
+    </form>
+
+    <div class="options">
+      <h2>Every shot you have right now</h2>
+      <ul id="options"></ul>
+    </div>
+  </aside>
+</main>
+
+<footer class="band foot">
+  <details>
+    <summary>How it works</summary>
+    <p>The page finds the cloth by its colour, straightens the table to a top-down view from the four cloth corners, then finds each ball and reads its number from its colour and whether it is striped. Check the numbers: lighting can fool it, and you can drag, add or renumber any ball.</p>
+    <p>For every legal ball it tries each pocket, straight in and off one rail, aiming through the ghost ball. A shot is dropped if another ball is in the way, the cut is thinner than 80°, or the ball would meet the pocket at too steep an angle. Make chances come from the cut, the distances and the pocket's opening for your level. For each makeable shot it tries five speeds with stun, follow and draw, traces where the cue ball rolls (with cushion rebounds and scratch checks), and searches whole sequences to find the run-out most likely to finish.</p>
+    <p>It models a level table and a typical cloth, and ignores side spin, throw and combination shots. Treat the percentages as a guide for comparing shots.</p>
+  </details>
+  <p class="small">Everything runs in your browser. Photos and videos are never uploaded.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

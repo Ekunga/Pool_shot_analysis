@@ -1,0 +1,97 @@
+/* VOICE everyday tool for players, confident and quiet
+   IDEA the table under a pool-hall lamp, with a coach's chalk marks drawn on it
+   PICTURE the top-down table itself, balls and numbered shot lines, edited in place
+   COLOUR night green-black ground, baize green, chalk blue route, gold for the shot in play
+   TYPE Barlow Condensed (scoreboard lettering) + Barlow
+   LAYOUT table left two-thirds, plan column right; phone: title, table, plan, settings */
+:root{color-scheme:dark;--bg:#0a120f;--panel:#111d18;--panel2:#16261f;--line:#25392f;--ink:#edf3ef;--muted:#a9bcb2;--acc:#49a8ff;--gold:#ffd24a;--warn:#ff9b52;--cloth:#127049}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,4.4vw,50px);font-weight:700}
+h2{font-size:22px;font-weight:600;margin-bottom:10px}
+p{margin:0}
+.band{padding:clamp(18px,3vw,34px) max(4vw,16px)}
+.top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;max-width:1360px;margin:0 auto;padding-bottom:14px}
+.brand p{color:var(--muted);max-width:60ch;margin-top:6px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:600 15px/1 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#3d5a4c;background:#1b2f26}
+.btn:focus-visible,select:focus-visible,[role=tab]:focus-visible,.steps button:focus-visible,.chips button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#03121f}
+.btn.primary:hover{background:#6db9ff}
+.btn.icon{width:44px;padding:0;font-size:26px}
+.btn.small{min-height:36px;font-size:14px;padding:0 12px}
+.btn.wide{width:100%;margin-top:12px}
+.btn[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1d1500}
+.work{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:22px;max-width:1360px;margin:0 auto;padding:0 max(4vw,16px) 28px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;align-self:start}
+@media(min-width:961px){.stage{position:sticky;top:12px}}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.tabs{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+[role=tab]{font:600 15px Barlow,system-ui,sans-serif;color:var(--muted);background:none;border:0;border-radius:9px;min-height:38px;padding:0 16px;cursor:pointer}
+[role=tab][aria-selected=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.status{color:var(--muted);font-size:14px}
+.status.err{color:var(--warn)}
+.canvasWrap{position:relative;border-radius:12px;overflow:hidden;background:#060a08}
+canvas{display:block;width:100%;touch-action:none}
+.drop{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,18,15,.85);border:3px dashed var(--acc);border-radius:12px;font:700 22px "Barlow Condensed",sans-serif}
+.videobar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:center}
+.videobar[hidden]{display:none}
+video{width:100%;max-height:260px;border-radius:10px;background:#000}
+.vcontrols{display:flex;flex-direction:column;gap:8px}
+.vcontrols p{color:var(--muted);font-size:14px}
+.stepbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#stepLabel{flex:1;font-weight:600;text-align:center}
+.edit{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
+.edit p{color:var(--muted);font-size:14px}
+.editBtns{display:flex;flex-wrap:wrap;gap:8px}
+.editor{border:1px solid var(--gold);border-radius:12px;padding:12px;background:#1a1a10}
+.edHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{width:44px;height:44px;border-radius:50%;border:2px solid transparent;cursor:pointer;font:700 15px Barlow,sans-serif;display:grid;place-items:center;padding:0}
+.chips button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px #1a1a10 inset}
+.side{display:flex;flex-direction:column;gap:14px}
+.summary{background:var(--cloth);border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.summary .big{font:700 clamp(48px,6vw,64px)/1 "Barlow Condensed",sans-serif;grid-row:span 2}
+.summary .lead{font-weight:700;font-size:18px;line-height:1.25}
+.summary .meta{color:#d4eadd;font-size:15px}
+.summary.fail{background:#4a2a14}
+.detail{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:14px 16px}
+.detail:empty{display:none}
+.detail h3{margin:0 0 6px;font:600 21px/1.1 "Barlow Condensed",sans-serif}
+.detail p{color:#dbe6e0;font-size:15px}
+.detail .facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px;color:var(--muted)}
+.detail .facts b{color:var(--ink);white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:30px 30px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;color:var(--ink);cursor:pointer;font:inherit;min-height:52px}
+.steps button:hover{border-color:#3d5a4c}
+.steps button[aria-current=true]{border-color:var(--gold);background:#1c1d12}
+.steps .num{font:700 18px "Barlow Condensed",sans-serif;color:var(--muted);text-align:center}
+.steps .what{font-weight:600;line-height:1.25}
+.steps .how{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.steps .pct{font:700 18px "Barlow Condensed",sans-serif;white-space:nowrap}
+.ball{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px Barlow,sans-serif;color:#111;position:relative;overflow:hidden;flex:none}
+.ball i{position:relative;width:15px;height:15px;border-radius:50%;background:#fbf8ef;display:grid;place-items:center;font-style:normal;line-height:1}
+.settings,.options{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+select{font:500 16px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+.check{flex-direction:row;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:15px;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.options ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.options li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.options li:last-child{border-bottom:0}
+.options .pct{font-weight:700;white-space:nowrap}
+.options .how{display:block;color:var(--muted);font-size:13px}
+.empty{color:var(--muted);font-size:15px}
+.foot{max-width:1360px;margin:0 auto;color:var(--muted);font-size:15px;padding-top:0}
+.foot details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.foot summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px;display:flex;align-items:center}
+.foot details p{margin-top:10px;max-width:80ch}
+.small{font-size:14px;margin-top:12px}
+@media(max-width:960px){.work{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.videobar{grid-template-columns:minmax(0,1fr)}.stage{padding:10px}.grid2{grid-template-columns:minmax(0,1fr)}.top .actions{width:100%}.top .actions .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
